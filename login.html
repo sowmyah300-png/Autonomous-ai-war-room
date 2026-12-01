@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexusAI — Smart Login</title>
+  <style>
+    /* ====== CSS VARIABLES & RESET ====== */
+    :root {
+      --neon-cyan: #00f5ff;
+      --neon-purple: #bf00ff;
+      --neon-pink: #ff006e;
+      --neon-green: #39ff14;
+      --bg-dark: #05050f;
+      --bg-card: rgba(10, 10, 30, 0.85);
+      --glass: rgba(255, 255, 255, 0.05);
+      --border-glass: rgba(255, 255, 255, 0.12);
+      --text-primary: #e8eaf6;
+      --text-muted: #9e9ec8;
+      --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --gradient-2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      --gradient-neon: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple), var(--neon-pink));
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    /* ====== ANIMATED BACKGROUND ====== */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ====== AURORA OVERLAY ====== */
+    .aurora {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 40%, rgba(120, 40, 200, 0.15) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 60%, rgba(0, 245, 255, 0.10) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 60% at 50% 10%, rgba(255, 0, 110, 0.08) 0%, transparent 60%);
+      animation: aurora-shift 12s ease-in-out infinite alternate;
+    }
+
+    @keyframes aurora-shift {
+      0% {
+        opacity: 0.6;
+        transform: scale(1);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1.08);
+      }
+    }
+
+    /* ====== LAYOUT ====== */
+    .page-wrapper {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    /* ====== LEFT PANEL (Branding / Info) ====== */
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 60px;
+      background: rgba(5, 5, 20, 0.5);
+      backdrop-filter: blur(4px);
+      border-right: 1px solid var(--border-glass);
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 48px;
+    }
+
+    .logo-icon {
+      width: 56px;
+      height: 56px;
+      background: var(--gradient-neon);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 0 24px rgba(0, 245, 255, 0.4);
+      animation: logo-pulse 3s ease-in-out infinite;
+    }
+
+    @keyframes logo-pulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 24px rgba(0, 245, 255, 0.4);
+      }
+
+      50% {
+        box-shadow: 0 0 48px rgba(191, 0, 255, 0.6);
+      }
+    }
+
+    .brand-name {
+      font-size: 28px;
+      font-weight: 800;
+      background: var(--gradient-neon);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-title {
+      font-size: 48px;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 20px;
+    }
+
+    .hero-title span {
+      background: var(--gradient-neon);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-desc {
+      font-size: 17px;
+      color: var(--text-muted);
+      line-height: 1.7;
+      max-width: 420px;
+      margin-bottom: 48px;
+    }
+
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 15px;
+      color: var(--text-muted);
+      transition: color 0.3s;
+    }
+
+    .feature-list li:hover {
+      color: var(--text-primary);
+    }
+
+    .feature-list .icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--glass);
+      border: 1px solid var(--border-glass);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    /* ====== RIGHT PANEL (Login form) ====== */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 60px 40px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--border-glass);
+      border-radius: 24px;
+      padding: 48px 44px;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6), 0 0 60px rgba(0, 245, 255, 0.04);
+      animation: card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes card-in {
+      from {
+        opacity: 0;
+        transform: translateY(32px) scale(0.97);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* ====== TABS ====== */
+    .tab-row {
+      display: flex;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 36px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 0;
+      background: none;
+      border: none;
+      border-radius: 9px;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .tab-btn.active {
+      background: var(--gradient-neon);
+      color: #05050f;
+      box-shadow: 0 4px 16px rgba(0, 245, 255, 0.25);
+    }
+
+    /* ====== FORM ====== */
+    .form-panel {
+      display: none;
+    }
+
+    .form-panel.active {
+      display: block;
+    }
+
+    .form-title {
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .form-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+    }
+
+    .field-group {
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .field-wrap {
+      position: relative;
+    }
+
+    .field-wrap .field-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 18px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .field-wrap input {
+      width: 100%;
+      padding: 14px 44px 14px 44px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid var(--border-glass);
+      border-radius: 12px;
+      color: var(--text-primary);
+      font-size: 15px;
+      transition: all 0.3s;
+      outline: none;
+    }
+
+    .field-wrap input::placeholder {
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    .field-wrap input:focus {
+      border-color: var(--neon-cyan);
+      background: rgba(0, 245, 255, 0.04);
+      box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.12), 0 0 20px rgba(0, 245, 255, 0.08);
+    }
+
+    .field-wrap .clear-btn {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 16px;
+      display: none;
+    }
+
+    .field-wrap input:not(:placeholder-shown)~.clear-btn {
+      display: block;
+    }
+
+    /* Email domain badge */
+    .email-badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(0, 245, 255, 0.1);
+      border: 1px solid rgba(0, 245, 255, 0.3);
+      color: var(--neon-cyan);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .email-badge.show {
+      opacity: 1;
+    }
+
+    /* Strength bar */
+    .strength-row {
+      display: flex;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .strength-bar {
+      flex: 1;
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.1);
+      transition: background 0.4s;
+    }
+
+    /* OTP Row */
+    .otp-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin: 24px 0;
+    }
+
+    .otp-box {
+      width: 52px;
+      height: 60px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid var(--border-glass);
+      border-radius: 12px;
+      color: var(--text-primary);
+      outline: none;
+      transition: all 0.3s;
+    }
+
+    .otp-box:focus {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.15);
+    }
+
+    /* ====== BUTTONS ====== */
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      background: var(--gradient-neon);
+      color: #05050f;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+      letter-spacing: 0.5px;
+      margin-top: 8px;
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0);
+      transition: background 0.3s;
+    }
+
+    .btn-primary:hover::before {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(0, 245, 255, 0.3);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary.loading .btn-text {
+      opacity: 0;
+    }
+
+    .btn-primary.loading::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid transparent;
+      border-top-color: #05050f;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      margin: auto;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .btn-social {
+      width: 100%;
+      padding: 13px;
+      border: 1.5px solid var(--border-glass);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.3s;
+      margin-bottom: 10px;
+    }
+
+    .btn-social:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 24px 0;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-glass);
+    }
+
+    /* ====== STEP WIZARD ====== */
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      transition: all 0.4s;
+    }
+
+    .step-dot.active {
+      width: 24px;
+      border-radius: 4px;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 10px var(--neon-cyan);
+    }
+
+    .step-dot.done {
+      background: var(--neon-green);
+    }
+
+    /* ====== BIOMETRIC ====== */
+    .biometric-btn {
+      width: 100%;
+      padding: 14px;
+      border: 1.5px dashed rgba(0, 245, 255, 0.3);
+      border-radius: 12px;
+      background: rgba(0, 245, 255, 0.03);
+      color: var(--neon-cyan);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.3s;
+      margin-top: 12px;
+    }
+
+    .biometric-btn:hover {
+      background: rgba(0, 245, 255, 0.08);
+      border-style: solid;
+    }
+
+    /* ====== RIPPLE ====== */
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      animation: ripple-anim 0.6s linear;
+      background: rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+    }
+
+    @keyframes ripple-anim {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    /* ====== TRUST BADGES ====== */
+    .trust-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+
+    .trust-badge {
+      flex: 1;
+      min-width: 80px;
+      padding: 10px 8px;
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.02);
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .trust-badge .tb-icon {
+      font-size: 18px;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* ====== CONTACT SECTION ====== */
+    .contact-section {
+      position: relative;
+      z-index: 1;
+      padding: 80px 60px;
+      background: rgba(5, 5, 20, 0.6);
+      backdrop-filter: blur(4px);
+      border-top: 1px solid var(--border-glass);
+    }
+
+    .contact-header {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
+    .contact-header h2 {
+      font-size: 40px;
+      font-weight: 900;
+      margin-bottom: 12px;
+    }
+
+    .contact-header h2 span {
+      background: var(--gradient-neon);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .contact-header p {
+      font-size: 16px;
+      color: var(--text-muted);
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px;
+      max-width: 1100px;
+      margin: 0 auto 60px;
+    }
+
+    .contact-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glass);
+      border-radius: 20px;
+      padding: 32px 28px;
+      transition: all 0.4s;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .contact-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--gradient-neon);
+      opacity: 0;
+      transition: opacity 0.4s;
+      border-radius: 20px;
+    }
+
+    .contact-card:hover::before {
+      opacity: 0.04;
+    }
+
+    .contact-card:hover {
+      border-color: var(--neon-cyan);
+      transform: translateY(-6px);
+      box-shadow: 0 20px 60px rgba(0, 245, 255, 0.1);
+    }
+
+    .contact-card-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .contact-icon-wrap {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      margin-bottom: 20px;
+    }
+
+    .ci-email {
+      background: rgba(0, 245, 255, 0.12);
+      border: 1px solid rgba(0, 245, 255, 0.3);
+    }
+
+    .ci-phone {
+      background: rgba(57, 255, 20, 0.12);
+      border: 1px solid rgba(57, 255, 20, 0.3);
+    }
+
+    .ci-chat {
+      background: rgba(191, 0, 255, 0.12);
+      border: 1px solid rgba(191, 0, 255, 0.3);
+    }
+
+    .ci-office {
+      background: rgba(255, 0, 110, 0.12);
+      border: 1px solid rgba(255, 0, 110, 0.3);
+    }
+
+    .contact-card h3 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .contact-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      line-height: 1.6;
+    }
+
+    .contact-link {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--neon-cyan);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: gap 0.3s;
+    }
+
+    .contact-link:hover {
+      gap: 10px;
+    }
+
+    /* ====== INLINE CONTACT FORM ====== */
+    .contact-form-wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glass);
+      border-radius: 24px;
+      padding: 48px;
+    }
+
+    .contact-form-wrap h3 {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .contact-form-wrap p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+    }
+
+    .cf-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .cf-grid .field-group {
+      margin-bottom: 0;
+    }
+
+    .cf-select {
+      width: 100%;
+      padding: 14px 44px 14px 44px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid var(--border-glass);
+      border-radius: 12px;
+      color: var(--text-primary);
+      font-size: 15px;
+      outline: none;
+      cursor: pointer;
+      transition: all 0.3s;
+      appearance: none;
+    }
+
+    .cf-select:focus {
+      border-color: var(--neon-cyan);
+      background: rgba(0, 245, 255, 0.04);
+      box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.12);
+    }
+
+    .cf-select option {
+      background: #0a0a1e;
+    }
+
+    .cf-textarea {
+      width: 100%;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid var(--border-glass);
+      border-radius: 12px;
+      color: var(--text-primary);
+      font-size: 15px;
+      resize: vertical;
+      min-height: 100px;
+      outline: none;
+      font-family: inherit;
+      transition: all 0.3s;
+      margin-bottom: 16px;
+    }
+
+    .cf-textarea:focus {
+      border-color: var(--neon-cyan);
+      background: rgba(0, 245, 255, 0.04);
+      box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.12);
+    }
+
+    .cf-textarea::placeholder {
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* ====== SENTIMENT PICKER (Unique Feature) ====== */
+    .sentiment-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .sentiment-btn {
+      flex: 1;
+      padding: 10px 6px;
+      border: 1.5px solid var(--border-glass);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-primary);
+      font-size: 22px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .sentiment-btn span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .sentiment-btn:hover,
+    .sentiment-btn.selected {
+      border-color: var(--neon-cyan);
+      background: rgba(0, 245, 255, 0.08);
+      transform: translateY(-3px);
+    }
+
+    /* ====== AI SUGGESTIONS BOX (Unique) ====== */
+    .ai-box {
+      background: rgba(191, 0, 255, 0.06);
+      border: 1px solid rgba(191, 0, 255, 0.25);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .ai-box.show {
+      display: block;
+    }
+
+    .ai-box-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--neon-purple);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .ai-box p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* ====== TOAST ====== */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      max-width: 320px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast-icon {
+      font-size: 22px;
+    }
+
+    /* ====== MOUSE TRACKER GLOW ====== */
+    .cursor-glow {
+      position: fixed;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 245, 255, 0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      transform: translate(-50%, -50%);
+      transition: all 0.1s linear;
+    }
+
+    /* ====== SCROLL PROGRESS ====== */
+    .scroll-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      background: var(--gradient-neon);
+      z-index: 9999;
+      transition: width 0.1s;
+      box-shadow: 0 0 10px var(--neon-cyan);
+    }
+
+    /* ====== STATUS BADGE ====== */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(57, 255, 20, 0.3);
+      background: rgba(57, 255, 20, 0.08);
+      color: var(--neon-green);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--neon-green);
+      animation: status-pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes status-pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.5;
+        transform: scale(0.8);
+      }
+    }
+
+    /* ====== FOOTER ====== */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 32px;
+      border-top: 1px solid var(--border-glass);
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    footer a {
+      color: var(--neon-cyan);
+      text-decoration: none;
+    }
+
+    /* ====== UNIQUE: MAGIC LINK STAGE ====== */
+    .magic-stage {
+      display: none;
+      text-align: center;
+    }
+
+    .magic-stage.active {
+      display: block;
+    }
+
+    .magic-icon {
+      font-size: 64px;
+      display: block;
+      margin: 0 auto 20px;
+      animation: magic-float 3s ease-in-out infinite;
+    }
+
+    @keyframes magic-float {
+
+      0%,
+      100% {
+        transform: translateY(0) rotate(-5deg);
+      }
+
+      50% {
+        transform: translateY(-10px) rotate(5deg);
+      }
+    }
+
+    /* ====== RESPONSIVE ====== */
+    @media (max-width: 900px) {
+      .page-wrapper {
+        grid-template-columns: 1fr;
+      }
+
+      .left-panel {
+        display: none;
+      }
+
+      .contact-section {
+        padding: 60px 24px;
+      }
+
+      .contact-form-wrap {
+        padding: 32px 24px;
+      }
+
+      .cf-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Scroll Progress -->
+  <div class="scroll-bar" id="scrollBar"></div>
+
+  <!-- Cursor Glow -->
+  <div class="cursor-glow" id="cursorGlow"></div>
+
+  <!-- Particle Canvas -->
+  <canvas id="bg-canvas"></canvas>
+  <div class="aurora"></div>
+
+  <!-- ========== MAIN LAYOUT ========== -->
+  <div class="page-wrapper">
+
+    <!-- LEFT BRANDING PANEL -->
+    <div class="left-panel">
+      <div class="brand-logo">
+        <div class="logo-icon">⚡</div>
+        <span class="brand-name">NexusAI</span>
+      </div>
+
+      <div class="status-badge">
+        <span class="status-dot"></span>
+        All Systems Operational
+      </div>
+
+      <h1 class="hero-title">
+        The Future of<br />
+        <span>Secure Access</span>
+      </h1>
+      <p class="hero-desc">
+        Experience next-generation authentication with AI-powered security,
+        passwordless magic links, biometric support, and real-time threat detection.
+      </p>
+
+      <ul class="feature-list">
+        <li>
+          <div class="icon">🔮</div>
+          AI-Powered Threat Detection — real-time anomaly analysis
+        </li>
+        <li>
+          <div class="icon">🧬</div>
+          Biometric Authentication — Face ID &amp; fingerprint ready
+        </li>
+        <li>
+          <div class="icon">📡</div>
+          Magic Link Login — passwordless, one-click access
+        </li>
+        <li>
+          <div class="icon">🛡️</div>
+          Zero-Trust Architecture — every session verified
+        </li>
+        <li>
+          <div class="icon">⚡</div>
+          Instant OTP — delivered in &lt;2 seconds globally
+        </li>
+      </ul>
+    </div>
+
+    <!-- RIGHT FORM PANEL -->
+    <div class="right-panel">
+      <div class="card">
+
+        <!-- TABS -->
+        <div class="tab-row">
+          <button class="tab-btn active" onclick="switchTab('login', this)">Sign In</button>
+          <button class="tab-btn" onclick="switchTab('register', this)">Sign Up</button>
+        </div>
+
+        <!-- ===== LOGIN FORM ===== -->
+        <div class="form-panel active" id="form-login">
+
+          <!-- Step indicator -->
+          <div class="step-indicator" id="loginSteps">
+            <div class="step-dot active" id="dot-1"></div>
+            <div class="step-dot" id="dot-2"></div>
+            <div class="step-dot" id="dot-3"></div>
+          </div>
+
+          <!-- STEP 1: Email -->
+          <div id="loginStep1">
+            <div class="form-title">Welcome back 👋</div>
+            <div class="form-subtitle">Enter your email to get started</div>
+
+            <div class="field-group">
+              <label>Email Address</label>
+              <div class="field-wrap">
+                <span class="field-icon">📧</span>
+                <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email"
+                  oninput="onEmailInput(this, 'loginBadge')" />
+                <button class="clear-btn" onclick="clearField('loginEmail', 'loginBadge')">✕</button>
+              </div>
+              <span class="email-badge" id="loginBadge"></span>
+            </div>
+
+            <button class="btn-primary" onclick="goStep2()">
+              <span class="btn-text">Continue →</span>
+            </button>
+
+            <div class="divider">or sign in with</div>
+
+            <button class="btn-social" onclick="socialLogin('Google')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                  fill="#4285F4" />
+                <path
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                  fill="#34A853" />
+                <path
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                  fill="#FBBC05" />
+                <path
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                  fill="#EA4335" />
+              </svg>
+              Continue with Google
+            </button>
+            <button class="btn-social" onclick="socialLogin('GitHub')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+              </svg>
+              Continue with GitHub
+            </button>
+
+            <button class="biometric-btn" onclick="biometricLogin()">
+              🧬 Use Biometric / Passkey
+            </button>
+          </div>
+
+          <!-- STEP 2: OTP -->
+          <div id="loginStep2" style="display:none;">
+            <div class="form-title">Check your inbox ✉️</div>
+            <div class="form-subtitle" id="otpSubtitle">We sent a 6-digit OTP to your email</div>
+
+            <div class="otp-row">
+              <input class="otp-box" maxlength="1" type="text" inputmode="numeric" id="otp0" oninput="otpNext(0)" />
+              <input class="otp-box" maxlength="1" type="text" inputmode="numeric" id="otp1" oninput="otpNext(1)" />
+              <input class="otp-box" maxlength="1" type="text" inputmode="numeric" id="otp2" oninput="otpNext(2)" />
+              <input class="otp-box" maxlength="1" type="text" inputmode="numeric" id="otp3" oninput="otpNext(3)" />
+              <input class="otp-box" maxlength="1" type="text" inputmode="numeric" id="otp4" oninput="otpNext(4)" />
+              <input class="otp-box" maxlength="1" type="text" inputmode="numeric" id="otp5" oninput="otpNext(5)" />
+            </div>
+
+            <div style="text-align:center; margin-bottom:20px; font-size:13px; color:var(--text-muted)">
+              <span id="countdownText">Resend in 30s</span>
+              <button id="resendBtn"
+                style="display:none; background:none; border:none; color:var(--neon-cyan); cursor:pointer; font-weight:700; font-size:13px;"
+                onclick="resendOTP()">Resend OTP</button>
+            </div>
+
+            <button class="btn-primary" onclick="verifyOTP()">
+              <span class="btn-text">Verify & Sign In 🔒</span>
+            </button>
+
+            <button onclick="backToStep1()"
+              style="width:100%; margin-top:12px; padding:12px; background:none; border:1.5px solid var(--border-glass); border-radius:12px; color:var(--text-muted); cursor:pointer; font-size:14px; transition:all 0.3s;"
+              onmouseover="this.style.borderColor='var(--neon-cyan)'"
+              onmouseout="this.style.borderColor='var(--border-glass)'">
+              ← Back to Email
+            </button>
+          </div>
+
+          <!-- STEP 3: Magic Link Sent -->
+          <div id="loginStep3" class="magic-stage">
+            <span class="magic-icon">🔮</span>
+            <div class="form-title" style="text-align:center">Magic Link Sent!</div>
+            <div class="form-subtitle" style="text-align:center; margin-bottom:24px">
+              Check <strong id="magicEmailDisplay" style="color:var(--neon-cyan)"></strong> for your instant login link.
+              It expires in 15 minutes.
+            </div>
+            <div
+              style="text-align:center; padding:20px; background:rgba(0,245,255,0.04); border-radius:14px; border:1px solid rgba(0,245,255,0.15); margin-bottom:24px;">
+              <div style="font-size:40px; margin-bottom:12px;">📬</div>
+              <p style="font-size:13px; color:var(--text-muted);">No email? Check spam, or</p>
+              <button onclick="backToStep1()"
+                style="margin-top:10px; background:none; border:none; color:var(--neon-cyan); cursor:pointer; font-weight:700; font-size:14px;">Try
+                a different email →</button>
+            </div>
+          </div>
+
+          <!-- Trust badges -->
+          <div class="trust-row">
+            <div class="trust-badge"><span class="tb-icon">🔒</span>256-bit SSL</div>
+            <div class="trust-badge"><span class="tb-icon">🛡️</span>GDPR Safe</div>
+            <div class="trust-badge"><span class="tb-icon">🤖</span>AI Guard</div>
+          </div>
+        </div>
+
+        <!-- ===== REGISTER FORM ===== -->
+        <div class="form-panel" id="form-register">
+          <div class="form-title">Create Account ✨</div>
+          <div class="form-subtitle">Join 50,000+ users worldwide</div>
+
+          <div class="cf-grid" style="margin-bottom:0">
+            <div class="field-group">
+              <label>First Name</label>
+              <div class="field-wrap">
+                <span class="field-icon">👤</span>
+                <input type="text" id="regFirst" placeholder="Alex" />
+              </div>
+            </div>
+            <div class="field-group">
+              <label>Last Name</label>
+              <div class="field-wrap">
+                <span class="field-icon">👤</span>
+                <input type="text" id="regLast" placeholder="Johnson" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group" style="margin-top:16px">
+            <label>Email Address</label>
+            <div class="field-wrap">
+              <span class="field-icon">📧</span>
+              <input type="email" id="regEmail" placeholder="you@example.com"
+                oninput="onEmailInput(this, 'regBadge')" />
+              <button class="clear-btn" onclick="clearField('regEmail', 'regBadge')">✕</button>
+            </div>
+            <span class="email-badge" id="regBadge"></span>
+          </div>
+
+          <div class="field-group">
+            <label>Password</label>
+            <div class="field-wrap">
+              <span class="field-icon">🔑</span>
+              <input type="password" id="regPassword" placeholder="Min 8 characters"
+                oninput="checkStrength(this.value)" />
+              <button class="clear-btn" onclick="clearField('regPassword')">✕</button>
+            </div>
+            <div class="strength-row" id="strengthBars">
+              <div class="strength-bar" id="sb1"></div>
+              <div class="strength-bar" id="sb2"></div>
+              <div class="strength-bar" id="sb3"></div>
+              <div class="strength-bar" id="sb4"></div>
+            </div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:6px;" id="strengthLabel"></div>
+          </div>
+
+          <div class="field-group">
+            <label>Role / Interest</label>
+            <div class="field-wrap">
+              <span class="field-icon">🎯</span>
+              <select class="cf-select" id="regRole">
+                <option value="" disabled selected>Select your role</option>
+                <option>Developer</option>
+                <option>Designer</option>
+                <option>Product Manager</option>
+                <option>Data Scientist</option>
+                <option>Entrepreneur</option>
+                <option>Student</option>
+                <option>Other</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="btn-primary" onclick="registerUser()">
+            <span class="btn-text">Create Account 🚀</span>
+          </button>
+
+          <div class="trust-row">
+            <div class="trust-badge"><span class="tb-icon">🔒</span>256-bit SSL</div>
+            <div class="trust-badge"><span class="tb-icon">🛡️</span>GDPR Safe</div>
+            <div class="trust-badge"><span class="tb-icon">🤖</span>AI Guard</div>
+          </div>
+        </div>
+
+      </div><!-- /card -->
+    </div><!-- /right-panel -->
+  </div><!-- /page-wrapper -->
+
+  <!-- ========== CONTACT SECTION ========== -->
+  <section class="contact-section" id="contact">
+
+    <div class="contact-header">
+      <h2>Get in <span>Touch</span></h2>
+      <p>Have questions? We're here to help — 24/7, across every channel.</p>
+    </div>
+
+    <div class="contact-grid">
+      <div class="contact-card">
+        <div class="contact-card-inner">
+          <div class="contact-icon-wrap ci-email">📧</div>
+          <h3>Email Support</h3>
+          <p>Get a detailed response within 2 hours from our expert team.</p>
+          <a href="mailto:support@nexusai.io" class="contact-link">support@nexusai.io →</a>
+        </div>
+      </div>
+
+      <div class="contact-card">
+        <div class="contact-card-inner">
+          <div class="contact-icon-wrap ci-phone">📞</div>
+          <h3>Phone / Video</h3>
+          <p>Schedule a 1-on-1 call with our solutions engineer.</p>
+          <a href="tel:+18001234567" class="contact-link">+1 800 123 4567 →</a>
+        </div>
+      </div>
+
+      <div class="contact-card">
+        <div class="contact-card-inner">
+          <div class="contact-icon-wrap ci-chat">💬</div>
+          <h3>Live Chat</h3>
+          <p>Instant AI + human support directly inside the platform.</p>
+          <a href="#" class="contact-link" onclick="showToast('🤖 AI Chat loading…')">Start Chat →</a>
+        </div>
+      </div>
+
+      <div class="contact-card">
+        <div class="contact-card-inner">
+          <div class="contact-icon-wrap ci-office">🏢</div>
+          <h3>HQ Office</h3>
+          <p>101 Innovation Drive, Suite 500<br />San Francisco, CA 94107</p>
+          <a href="https://maps.google.com" target="_blank" class="contact-link">View on Map →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTACT FORM -->
+    <div class="contact-form-wrap">
+      <h3>Send us a Message ✍️</h3>
+      <p>Fill out the form and our team will get back to you within 2 hours.</p>
+
+      <div class="cf-grid">
+        <div class="field-group">
+          <label>Your Name</label>
+          <div class="field-wrap">
+            <span class="field-icon">👤</span>
+            <input type="text" id="cfName" placeholder="Alex Johnson" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Email Address</label>
+          <div class="field-wrap">
+            <span class="field-icon">📧</span>
+            <input type="email" id="cfEmail" placeholder="you@example.com" oninput="onEmailInput(this, 'cfBadge')" />
+          </div>
+          <span class="email-badge" id="cfBadge"></span>
+        </div>
+      </div>
+
+      <div class="field-group" style="margin-bottom:16px">
+        <label>Subject / Department</label>
+        <div class="field-wrap">
+          <span class="field-icon">📌</span>
+          <select class="cf-select" id="cfSubject">
+            <option value="" disabled selected>What is this about?</option>
+            <option>Technical Support</option>
+            <option>Billing & Plans</option>
+            <option>Security / Privacy</option>
+            <option>Partnership / Enterprise</option>
+            <option>Feature Request</option>
+            <option>General Inquiry</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- UNIQUE: Sentiment / Urgency Picker -->
+      <div class="field-group" style="margin-bottom:16px">
+        <label>How urgent is this? 🎯</label>
+        <div class="sentiment-row">
+          <button class="sentiment-btn" onclick="selectSentiment(this, 'low')">😌<span>Low</span></button>
+          <button class="sentiment-btn" onclick="selectSentiment(this, 'medium')">🤔<span>Medium</span></button>
+          <button class="sentiment-btn" onclick="selectSentiment(this, 'high')">😰<span>High</span></button>
+          <button class="sentiment-btn" onclick="selectSentiment(this, 'critical')">🚨<span>Critical</span></button>
+        </div>
+      </div>
+
+      <!-- UNIQUE: AI Suggestions Box -->
+      <div class="ai-box" id="aiBox">
+        <div class="ai-box-header">🤖 AI Suggestion</div>
+        <p id="aiSuggestionText"></p>
+      </div>
+
+      <div class="field-group">
+        <label>Your Message</label>
+        <textarea class="cf-textarea" id="cfMessage" placeholder="Describe your issue or question in detail..."
+          oninput="onMessageInput(this)"></textarea>
+      </div>
+
+      <button class="btn-primary" onclick="submitContact()">
+        <span class="btn-text">Send Message ✉️</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>© 2026 NexusAI Inc. — <a href="#">Privacy</a> · <a href="#">Terms</a> · <a href="#">Security</a> · <a
+        href="#contact">Contact</a></p>
+    <p style="margin-top:8px; font-size:11px;">Protected by NexusAI Shield™ — AI-powered authentication layer v4.0</p>
+  </footer>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast">
+    <span class="toast-icon" id="toastIcon">✅</span>
+    <span id="toastMsg">Done!</span>
+  </div>
+
+  <!-- ========== SCRIPTS ========== -->
+  <script>
+    /* ===== PARTICLE BACKGROUND ===== */
+    (function () {
+      const canvas = document.getElementById('bg-canvas');
+      const ctx = canvas.getContext('2d');
+      let W, H, particles = [];
+
+      function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      const colors = ['rgba(0,245,255,', 'rgba(191,0,255,', 'rgba(255,0,110,'];
+
+      for (let i = 0; i < 90; i++) {
+        particles.push({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          vx: (Math.random() - 0.5) * 0.4,
+          vy: (Math.random() - 0.5) * 0.4,
+          r: Math.random() * 2 + 0.5,
+          a: Math.random(),
+          c: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        particles.forEach(p => {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 0 || p.x > W) p.vx *= -1;
+          if (p.y < 0 || p.y > H) p.vy *= -1;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.c + p.a + ')';
+          ctx.fill();
+        });
+
+        // Draw connecting lines
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 110) {
+              ctx.beginPath();
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.strokeStyle = 'rgba(0,245,255,' + (0.08 * (1 - dist / 110)) + ')';
+              ctx.lineWidth = 0.6;
+              ctx.stroke();
+            }
+          }
+        }
+
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    /* ===== CURSOR GLOW ===== */
+    document.addEventListener('mousemove', e => {
+      const g = document.getElementById('cursorGlow');
+      g.style.left = e.clientX + 'px';
+      g.style.top = e.clientY + 'px';
+    });
+
+    /* ===== SCROLL PROGRESS ===== */
+    window.addEventListener('scroll', () => {
+      const max = document.body.scrollHeight - window.innerHeight;
+      const pct = (window.scrollY / max) * 100;
+      document.getElementById('scrollBar').style.width = pct + '%';
+    });
+
+    /* ===== RIPPLE EFFECT ===== */
+    document.querySelectorAll('.btn-primary, .btn-social').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const r = document.createElement('span');
+        r.className = 'ripple';
+        const rect = btn.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - rect.left - size / 2}px;top:${e.clientY - rect.top - size / 2}px`;
+        btn.appendChild(r);
+        setTimeout(() => r.remove(), 700);
+      });
+    });
+
+    /* ===== TOAST ===== */
+    let toastTimer;
+    function showToast(msg, icon = '✅') {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    /* ===== TABS ===== */
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.form-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('form-' + tab).classList.add('active');
+    }
+
+    /* ===== EMAIL BADGE ===== */
+    function onEmailInput(el, badgeId) {
+      const badge = document.getElementById(badgeId);
+      const val = el.value;
+      const at = val.indexOf('@');
+      if (at > 0 && val.length > at + 2) {
+        const domain = val.slice(at + 1);
+        badge.textContent = '📡 ' + domain;
+        badge.classList.add('show');
+      } else {
+        badge.classList.remove('show');
+      }
+    }
+
+    function clearField(id, badgeId) {
+      document.getElementById(id).value = '';
+      if (badgeId) document.getElementById(badgeId).classList.remove('show');
+    }
+
+    /* ===== STEP 1 → STEP 2 ===== */
+    let countdownInterval;
+    function goStep2() {
+      const email = document.getElementById('loginEmail').value.trim();
+      if (!email || !email.includes('@')) {
+        showToast('Please enter a valid email address.', '⚠️');
+        return;
+      }
+
+      document.getElementById('otpSubtitle').textContent = 'OTP sent to ' + email;
+      document.getElementById('loginStep1').style.display = 'none';
+      document.getElementById('loginStep2').style.display = 'block';
+      document.getElementById('dot-1').classList.remove('active');
+      document.getElementById('dot-1').classList.add('done');
+      document.getElementById('dot-2').classList.add('active');
+      document.getElementById('otp0').focus();
+      startCountdown();
+      showToast('📬 OTP sent to ' + email);
+    }
+
+    function startCountdown() {
+      let secs = 30;
+      document.getElementById('countdownText').style.display = 'inline';
+      document.getElementById('resendBtn').style.display = 'none';
+      clearInterval(countdownInterval);
+      countdownInterval = setInterval(() => {
+        secs--;
+        document.getElementById('countdownText').textContent = 'Resend in ' + secs + 's';
+        if (secs <= 0) {
+          clearInterval(countdownInterval);
+          document.getElementById('countdownText').style.display = 'none';
+          document.getElementById('resendBtn').style.display = 'inline';
+        }
+      }, 1000);
+    }
+
+    function resendOTP() {
+      startCountdown();
+      showToast('📬 New OTP sent!');
+    }
+
+    function backToStep1() {
+      document.getElementById('loginStep1').style.display = 'block';
+      document.getElementById('loginStep2').style.display = 'none';
+      document.getElementById('loginStep3').classList.remove('active');
+      document.getElementById('dot-1').classList.add('active');
+      document.getElementById('dot-1').classList.remove('done');
+      document.getElementById('dot-2').classList.remove('active');
+      document.getElementById('dot-3').classList.remove('active');
+      clearInterval(countdownInterval);
+    }
+
+    /* ===== OTP INPUT NAVIGATION ===== */
+    function otpNext(idx) {
+      const val = document.getElementById('otp' + idx).value;
+      if (val.length === 1 && idx < 5) {
+        document.getElementById('otp' + (idx + 1)).focus();
+      }
+    }
+
+    document.querySelectorAll('.otp-box').forEach((box, i) => {
+      box.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !box.value && i > 0) {
+          document.getElementById('otp' + (i - 1)).focus();
+        }
+      });
+    });
+
+    /* ===== VERIFY OTP ===== */
+    function verifyOTP() {
+      let otp = '';
+      for (let i = 0; i < 6; i++) otp += document.getElementById('otp' + i).value;
+      if (otp.length < 6) { showToast('Enter all 6 digits.', '⚠️'); return; }
+
+      const btn = document.querySelector('#form-login .btn-primary');
+      btn.classList.add('loading');
+
+      setTimeout(() => {
+        btn.classList.remove('loading');
+        clearInterval(countdownInterval);
+        document.getElementById('loginStep2').style.display = 'none';
+        document.getElementById('loginStep3').classList.add('active');
+        document.getElementById('dot-2').classList.remove('active');
+        document.getElementById('dot-2').classList.add('done');
+        document.getElementById('dot-3').classList.add('active');
+        document.getElementById('magicEmailDisplay').textContent =
+          document.getElementById('loginEmail').value;
+        const userEmail = document.getElementById('loginEmail').value;
+        sessionStorage.setItem('nexus_logged_in', 'true');
+        sessionStorage.setItem('nexus_user_email', userEmail);
+        sessionStorage.setItem('nexus_user_name', userEmail.split('@')[0]);
+        showToast('🎉 Login verified! Redirecting to Dashboard…');
+        setTimeout(() => { window.location.href = 'dashboard.html'; }, 1400);
+      }, 1800);
+    }
+
+    /* ===== SOCIAL LOGIN ===== */
+    function socialLogin(provider) {
+      showToast('🔗 Connecting to ' + provider + '…', '⏳');
+    }
+
+    /* ===== BIOMETRIC ===== */
+    function biometricLogin() {
+      if (window.PublicKeyCredential) {
+        showToast('🧬 Biometric / Passkey prompt launched…', '🧬');
+      } else {
+        showToast('⚠️ Biometric not supported on this browser/device.', '⚠️');
+      }
+    }
+
+    /* ===== PASSWORD STRENGTH ===== */
+    function checkStrength(val) {
+      let score = 0;
+      if (val.length >= 8) score++;
+      if (/[A-Z]/.test(val)) score++;
+      if (/[0-9]/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+
+      const colors = ['', '#ff006e', '#ff9800', '#00f5ff', '#39ff14'];
+      const labels = ['', 'Weak', 'Fair', 'Good', 'Strong 💪'];
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById('sb' + i).style.background = i <= score ? colors[score] : 'rgba(255,255,255,0.1)';
+      }
+      document.getElementById('strengthLabel').textContent = val.length ? labels[score] : '';
+    }
+
+    /* ===== REGISTER ===== */
+    function registerUser() {
+      const first = document.getElementById('regFirst').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const pass = document.getElementById('regPassword').value;
+      const role = document.getElementById('regRole').value;
+
+      if (!first || !email || !pass || !role) {
+        showToast('Please fill in all fields.', '⚠️'); return;
+      }
+      if (pass.length < 8) {
+        showToast('Password must be at least 8 characters.', '⚠️'); return;
+      }
+
+      const btn = document.querySelector('#form-register .btn-primary');
+      btn.classList.add('loading');
+      setTimeout(() => {
+        btn.classList.remove('loading');
+        showToast('🎉 Account created! Check your email to verify.');
+      }, 2000);
+    }
+
+    /* ===== CONTACT FORM ===== */
+    let selectedUrgency = '';
+
+    function selectSentiment(el, level) {
+      document.querySelectorAll('.sentiment-btn').forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedUrgency = level;
+
+      const aiBox = document.getElementById('aiBox');
+      const aiText = document.getElementById('aiSuggestionText');
+      const suggestions = {
+        low: 'ℹ️ For general inquiries, our AI self-help center resolves 85% of issues instantly — try it first!',
+        medium: '🤔 This level typically needs ~2 hrs. Want us to auto-escalate if unresolved in 1 hr?',
+        high: '😰 High priority detected! Our team will ping you within 30 minutes via email.',
+        critical: '🚨 Critical issues are routed directly to on-call engineers with an SLA of 15 minutes.',
+      };
+      aiText.textContent = suggestions[level];
+      aiBox.classList.add('show');
+    }
+
+    function onMessageInput(el) {
+      // AI-like character count
+      const remaining = 1000 - el.value.length;
+      if (remaining < 0) el.value = el.value.slice(0, 1000);
+    }
+
+    function submitContact() {
+      const name = document.getElementById('cfName').value.trim();
+      const email = document.getElementById('cfEmail').value.trim();
+      const subject = document.getElementById('cfSubject').value;
+      const msg = document.getElementById('cfMessage').value.trim();
+
+      if (!name || !email || !subject || !msg) {
+        showToast('Please fill in all required fields.', '⚠️'); return;
+      }
+
+      const btn = document.querySelector('.contact-form-wrap .btn-primary');
+      btn.classList.add('loading');
+      setTimeout(() => {
+        btn.classList.remove('loading');
+        showToast('✅ Message sent! We\'ll reply to ' + email + ' soon.');
+        document.getElementById('cfName').value = '';
+        document.getElementById('cfEmail').value = '';
+        document.getElementById('cfMessage').value = '';
+        document.getElementById('cfSubject').selectedIndex = 0;
+        document.getElementById('cfBadge').classList.remove('show');
+        document.querySelectorAll('.sentiment-btn').forEach(b => b.classList.remove('selected'));
+        document.getElementById('aiBox').classList.remove('show');
+        selectedUrgency = '';
+      }, 1800);
+    }
+  </script>
+</body>
+
+</html>
